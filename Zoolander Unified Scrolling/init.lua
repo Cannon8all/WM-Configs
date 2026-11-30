@@ -84,8 +84,6 @@ zl.set_animation_leaf("windows_out", { enabled = true, duration = 120, easing = 
 zl.set_animation_leaf("windows_move", { enabled = true, duration = 120, easing = "linear" })
 zl.set_animation_leaf("fade", { enabled = true, duration = 100, easing = "ease_out_cubic" })
 zl.set_animation_leaf("layers", { enabled = true, duration = 200, easing = "ease_out_cubic", style = "slide" })
-zl.set_animation_leaf("camera", { enabled = true, duration = 200, easing = "ease_out_cubic" })
-zl.set_animation_leaf("layout", { enabled = true, duration = 50, easing = "ease_out_cubic" })
 zl.set_animation_leaf("windows_minimize", { enabled = true, duration = 200, easing = "ease_out_cubic", style = "minimize" })
 
 -- --------------------------------------------------------------------------
@@ -107,13 +105,11 @@ zl.add_layer_animation_rule("^(otter-osd)$", "slide bottom")
 -- Split workspaces
 -- --------------------------------------------------------------------------
 local split = require("split_workspaces")
-split.setup({ workspace_count = 5, monitor_priority = { "DP-1" }, enable_wrapping = false })
+split.setup({ workspace_count = 5, monitor_priority = { "DP-1", "DP-3" }, enable_wrapping = false })
 
--- Set scrolling layout once at startup (after shell is fully ready)
--- Also map workspaces to monitors at startup (not on reload to avoid layout reset)
+-- Map workspaces to monitors at startup
 zl.on("startup", function()
     split.map_all()
-    zl.set_layout("scrolling", 0.5)
 end)
 
 -- --------------------------------------------------------------------------
@@ -121,7 +117,7 @@ end)
 -- --------------------------------------------------------------------------
 -- Floating exceptions
 zl.add_window_rule("app_id", "^(steamwebhelper)$", { float = true })
-zl.add_window_rule("app_id", "^(steam_app_.*)$", false, false, false, true, true, "game")
+zl.add_window_rule("app_id", "^(steam_app_.*)$", { idle_inhibit = true, fullscreen = true, content = "game" })
 zl.add_window_rule("app_id", "^(gamescope)$", { float = true })
 zl.add_window_rule("app_id", "^(faugus)$", { float = true, idle_inhibit = true })
 zl.add_window_rule("app_id", "^(mpv)$", { content = "video", idle_inhibit = true })
@@ -219,7 +215,7 @@ zl.bind(L, "a", function() return zl.toggle_pin() end, { description = "Pin Wind
 zl.bind(L, zl.KEY_TAB, function() return zl.toggle_overview() end, { description = "Overview" })
 
 -- Apps
-zl.bind(L, "m", function() return zl.exec_command("otter-monitor") end, { description = "Monitor Settings" })
+zl.bind(L, "m", function() return zl.exec_command("otter-monitor") end, { description = "System Monitor" })
 zl.bind(L + S, "f", function() return zl.exec_command("nemo") end, { description = "Nemo Files" })
 
 -- Focus direction
@@ -231,25 +227,27 @@ end
 
 
 -- Workspaces
-for i = 1, split.get_amount_of_workspaces() do
+for i = 1, 9 do
     local name = tostring(i)
-    zl.bind(L, name, function() return split.workspace(name) end, { description = "Workspace " .. name })
-    zl.bind(L + S, name, function() return split.move_to_workspace_silent(name) end, { description = "Move to Workspace " .. name })
+    zl.bind(L, name, function() return zl.workspace(name) end, { description = "Workspace " .. name })
+    zl.bind(L + S, name, function() return zl.move_window_workspace(name) end, { description = "Move to Workspace " .. name })
 end
+zl.bind(L, "0", function() return zl.workspace("10") end, { description = "Workspace 10" })
+zl.bind(L + S, "0", function() return zl.move_window_workspace("10") end, { description = "Move to Workspace 10" })
 
 -- Cycle workspaces (scroll)
 zl.bind_axis(L, zl.AXIS_DOWN, split.cycle_workspaces("next"), { description = "Next Workspace" })
 zl.bind_axis(L, zl.AXIS_UP, split.cycle_workspaces("prev"), { description = "Previous Workspace" })
 
--- Layout
-zl.bind(L + A, zl.KEY_RETURN, function() return zl.layout("primary") end, { description = "Primary Action" })
-zl.bind(L + A, zl.KEY_TAB, function() return zl.layout("region", "next") end, { description = "Next Focus Region" })
-zl.bind(L + A + S, zl.KEY_TAB, function() return zl.layout("region", "prev") end, { description = "Previous Focus Region" })
-zl.bind(L + C, zl.KEY_RETURN, function() return zl.layout("inspect") end, { description = "Inspect Window" })
-zl.bind(L + C, zl.KEY_SPACE, function() return zl.layout("commands") end, { description = "Layout Commands" })
-zl.bind(L + C, string.byte("="), function() return zl.layout("zoom", 1) end, { description = "Zoom In" })
-zl.bind(L + C, string.byte("-"), function() return zl.layout("zoom", -1) end, { description = "Zoom Out" })
-zl.bind(L + C, string.byte("0"), function() return zl.layout("zoom", 0) end, { description = "Reset Zoom" })
+-- Layout (spatial-only actions, no-ops in scrolling)
+-- zl.bind(L + A, zl.KEY_RETURN, function() return zl.layout("primary") end, { description = "Primary Action" })
+-- zl.bind(L + A, zl.KEY_TAB, function() return zl.layout("region", "next") end, { description = "Next Focus Region" })
+-- zl.bind(L + A + S, zl.KEY_TAB, function() return zl.layout("region", "prev") end, { description = "Previous Focus Region" })
+-- zl.bind(L + C, zl.KEY_RETURN, function() return zl.layout("inspect") end, { description = "Inspect Window" })
+-- zl.bind(L + C, zl.KEY_SPACE, function() return zl.layout("commands") end, { description = "Layout Commands" })
+-- zl.bind(L + C, string.byte("="), function() return zl.layout("zoom", 1) end, { description = "Zoom In" })
+-- zl.bind(L + C, string.byte("-"), function() return zl.layout("zoom", -1) end, { description = "Zoom Out" })
+-- zl.bind(L + C, string.byte("0"), function() return zl.layout("zoom", 0) end, { description = "Reset Zoom" })
 
 -- Move column left/right (same workspace)
 zl.bind(L + C, zl.KEY_LEFT, function() return split.move_column("left")() end, { description = "Move Column Left" })
@@ -285,12 +283,12 @@ zl.bind(0, 0x1008ff16, function() return zl.exec_command("playerctl previous") e
 zl.bind(0, 0x1008ff17, function() return zl.exec_command("playerctl next") end, { description = "Next Track" })
 
 -- Screenshot (save to ~/Pictures/Screenshots/ with date/time + copy to clipboard)
-local function screenshot(cmd)
-    local home = os.getenv("HOME")
-    local dir = home .. "/Pictures/Screenshots"
-    local f = dir .. "/screenshot-" .. os.date("%Y-%m-%d_%H-%M-%S") .. ".png"
-    zl.exec_command("mkdir -p '" .. dir .. "'")
-    return zl.exec_command("otter-screenshot " .. cmd .. " --output '" .. f .. "' && otter-clip --file '" .. f .. "'")
+local function screenshot(flags)
+    local cmd = 'mkdir -p "$HOME/Pictures/Screenshots" && '
+        .. 'FILE="$HOME/Pictures/Screenshots/screenshot-$(date +%Y-%m-%d_%H-%M-%S).png" && '
+        .. 'otter-screenshot ' .. flags .. ' --output "$FILE" && '
+        .. 'wl-copy --type image/png < "$FILE"'
+    return zl.exec_command(cmd)
 end
 zl.bind(0, PR, function() return screenshot("--freeze") end, { description = "Screenshot (freeze)" })
 zl.bind(C, PR, function() return screenshot("") end, { description = "Save Screenshot" })
@@ -310,9 +308,7 @@ end, { description = "Reload Config" })
 -- Startup
 -- --------------------------------------------------------------------------
 zl.on("startup", function()
-    zl.exec_command("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
-    zl.exec_command("dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY")
-    zl.exec_command("systemctl --user import-environment DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
+    zl.exec_command("dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP")
     zl.exec_command("xdg-user-dirs-update &")
     zl.exec_command("test -e /live/filesystem.squashfs || otter-pkg &")
     zl.exec_command("dconf write /org/gnome/desktop/interface/cursor-size 24 &")

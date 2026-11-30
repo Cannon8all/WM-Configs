@@ -49,7 +49,6 @@ local function map_monitor(monitor)
         local name = tostring(i)
         assert(zl.workspace_on_monitor(monitor.name, name))
         assert(zl.set_workspace_persistent(name, config.enable_persistent_workspaces, monitor.name))
-        assert(zl.set_workspace_layout(name, "scrolling", 0.5, 1))
     end
     local last = first + config.workspace_count - 1
     if config.keep_focused and previous and previous >= first and previous <= last then
@@ -127,7 +126,6 @@ function module.setup(value)
             local m = zl.monitor_info(i)
             if m then map_monitor(m) end
         end
-        zl.set_layout("scrolling", 0.5)
     end)
 end
 
@@ -150,11 +148,6 @@ end
 -- --------------------------------------------------------------------------
 function module.move_column(direction)
     return function()
-        -- Ensure scrolling layout is active
-        local info = zl.layout_info()
-        if not info or info.layout ~= "scrolling" then
-            zl.set_layout("scrolling", 0.5)
-        end
         -- Swap focused column with neighbor (built-in respects ribbon boundaries)
         return zl.move_column(direction)
     end
@@ -168,11 +161,6 @@ end
 -- --------------------------------------------------------------------------
 function module.move_column_to_workspace(value)
     return function()
-        -- Ensure scrolling layout is active
-        local info = zl.layout_info()
-        if not info or info.layout ~= "scrolling" then
-            zl.set_layout("scrolling", 0.5)
-        end
         local target = resolve(value)
         local monitor = assert(zl.monitor_info(zl.active_monitor_index()))
         local cur_ws = monitor.active_workspace.name
@@ -201,11 +189,7 @@ end
 -- --------------------------------------------------------------------------
 function module.move_column_to_monitor(direction)
     return function()
-        local success = zl.move_column_to_monitor(direction)
-        if success then
-            zl.set_layout("scrolling", 0.5)
-        end
-        return success
+        return zl.move_column_to_monitor(direction)
     end
 end
 

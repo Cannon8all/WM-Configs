@@ -1,0 +1,1 @@
+-- Otter shell window and layer rules, required from windows.lua.
