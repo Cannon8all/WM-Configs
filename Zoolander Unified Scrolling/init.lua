@@ -2,14 +2,51 @@
 -- Performance-focused, scrolling layout
 
 -- --------------------------------------------------------------------------
--- Monitors
+-- Monitors — EDIT THESE FOR YOUR SETUP
 -- --------------------------------------------------------------------------
-zl.output_rule({
-    output = "DP-1",
-    width = 2560,
-    height = 1440,
-    refresh = 165,
-})
+-- Monitor names are auto-detected from your connected displays.
+-- Only change the section below if you want a specific resolution/refresh
+-- rate that differs from your monitor's preferred mode.
+--
+-- To find your monitor names, run:
+--   zoolanderctl monitors
+-- Look for the "name" field (e.g. DP-1, HDMI-A-1, eDP-1, etc.)
+--
+-- To disable custom modes and let each monitor use its preferred mode,
+-- set use_preferred = true for all monitors below (or leave the list empty).
+
+local monitor_overrides = {
+    -- Example: customize one or more monitors
+    -- {
+    --     output = "DP-1",
+    --     width = 2560,
+    --     height = 1440,
+    --     refresh = 165,
+    -- },
+    -- {
+    --     output = "HDMI-A-1",
+    --     width = 1920,
+    --     height = 1080,
+    --     refresh = 60,
+    -- },
+}
+
+-- Apply monitor overrides (empty list = use each monitor's preferred mode)
+for _, m in ipairs(monitor_overrides) do
+    zl.output_rule(m)
+end
+
+-- Auto-detect monitors for workspace assignment
+local detected_monitors = {}
+for i = 0, zl.monitor_count() - 1 do
+    local info = zl.monitor_info(i)
+    table.insert(detected_monitors, info.name)
+end
+
+-- If no monitors detected (edge case), fallback to a single monitor
+if #detected_monitors == 0 then
+    detected_monitors = { "default" }
+end
 
 -- --------------------------------------------------------------------------
 -- Layout
@@ -105,7 +142,7 @@ zl.add_layer_animation_rule("^(otter-osd)$", "slide bottom")
 -- Split workspaces
 -- --------------------------------------------------------------------------
 local split = require("split_workspaces")
-split.setup({ workspace_count = 5, monitor_priority = { "DP-1", "DP-3" }, enable_wrapping = false })
+split.setup({ workspace_count = 5, monitor_priority = detected_monitors, enable_wrapping = false })
 
 -- Map workspaces to monitors at startup
 zl.on("startup", function()
