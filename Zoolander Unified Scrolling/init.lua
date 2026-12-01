@@ -145,10 +145,18 @@ end)
 -- Force scrolling layout on all workspaces on reload
 zl.on("config_reloaded", function()
     zl.set_layout("scrolling", 0.5)
+    -- DP-1 gets 1-5, DP-3 gets 6-10 (based on monitor_priority order)
+    local workspace_ranges = {}
+    local offset = 1
+    for _, name in ipairs(monitor_priority) do
+        workspace_ranges[name] = { offset, offset + split.get_amount_of_workspaces() - 1 }
+        offset = offset + split.get_amount_of_workspaces()
+    end
     for i = 0, zl.monitor_count() - 1 do
         local info = zl.monitor_info(i)
-        if info then
-            for ws = 1, split.get_amount_of_workspaces() do
+        if info and workspace_ranges[info.name] then
+            local first, last = workspace_ranges[info.name][1], workspace_ranges[info.name][2]
+            for ws = first, last do
                 zl.set_workspace_layout(tostring(ws), "scrolling", 0.5)
             end
         end
