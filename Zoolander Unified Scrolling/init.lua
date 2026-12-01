@@ -36,17 +36,9 @@ for _, m in ipairs(monitor_overrides) do
     zl.output_rule(m)
 end
 
--- Auto-detect monitors for workspace assignment
-local detected_monitors = {}
-for i = 0, zl.monitor_count() - 1 do
-    local info = zl.monitor_info(i)
-    table.insert(detected_monitors, info.name)
-end
-
--- If no monitors detected (edge case), fallback to a single monitor
-if #detected_monitors == 0 then
-    detected_monitors = { "default" }
-end
+-- Monitor priority order — edit if your ports differ
+-- First monitor gets workspaces 1-5, second gets 6-10, etc.
+local monitor_priority = { "DP-1", "DP-3" }
 
 -- --------------------------------------------------------------------------
 -- Layout
@@ -142,11 +134,25 @@ zl.add_layer_animation_rule("^(otter-osd)$", "slide bottom")
 -- Split workspaces
 -- --------------------------------------------------------------------------
 local split = require("split_workspaces")
-split.setup({ workspace_count = 5, monitor_priority = detected_monitors, enable_wrapping = false })
+split.setup({ workspace_count = 5, monitor_priority = monitor_priority, enable_wrapping = false })
 
--- Map workspaces to monitors at startup
+-- Map workspaces to monitors at startup + force layout
 zl.on("startup", function()
     split.map_all()
+    zl.set_layout("scrolling", 0.5)
+end)
+
+-- Force scrolling layout on all workspaces on reload
+zl.on("config_reloaded", function()
+    zl.set_layout("scrolling", 0.5)
+    for i = 0, zl.monitor_count() - 1 do
+        local info = zl.monitor_info(i)
+        if info then
+            for ws = 1, split.get_amount_of_workspaces() do
+                zl.set_workspace_layout(tostring(ws), "scrolling", 0.5)
+            end
+        end
+    end
 end)
 
 -- --------------------------------------------------------------------------
