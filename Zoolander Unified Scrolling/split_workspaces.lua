@@ -121,12 +121,6 @@ function module.setup(value)
     end
     zl.on("output_added", map_monitor)
     zl.on("output_removed", output_removed)
-    zl.on("config_reloaded", function()
-        for i = 0, zl.monitor_count() - 1 do
-            local m = zl.monitor_info(i)
-            if m then map_monitor(m) end
-        end
-    end)
 end
 
 -- --------------------------------------------------------------------------
@@ -144,12 +138,24 @@ end
 
 -- --------------------------------------------------------------------------
 -- Column movement within the same workspace (scrolling layout)
--- Moves to the previous/next workspace on the SAME monitor only.
+-- Swaps the focused column with its neighbor.
+-- Ensures scrolling layout is active before attempting the move.
 -- --------------------------------------------------------------------------
 function module.move_column(direction)
     return function()
-        -- Swap focused column with neighbor (built-in respects ribbon boundaries)
-        return zl.move_column(direction)
+        -- Ensure scrolling layout is active
+        local info = zl.layout_info()
+        if not info or info.layout ~= "scrolling" then
+            zl.set_layout("scrolling", 0.5)
+        end
+        -- Try the native move_column first
+        local ok = zl.move_column(direction)
+        if ok then return ok end
+
+        -- Fallback: move_window_direction moves the focused window
+        -- toward the neighbor column. This is not a column swap but
+        -- achieves the same visual result in a scrolling layout.
+        return zl.move_window_direction(direction)
     end
 end
 
@@ -161,6 +167,11 @@ end
 -- --------------------------------------------------------------------------
 function module.move_column_to_workspace(value)
     return function()
+        -- Ensure scrolling layout is active
+        local info = zl.layout_info()
+        if not info or info.layout ~= "scrolling" then
+            zl.set_layout("scrolling", 0.5)
+        end
         local target = resolve(value)
         local monitor = assert(zl.monitor_info(zl.active_monitor_index()))
         local cur_ws = monitor.active_workspace.name
