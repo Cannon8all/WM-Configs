@@ -16,19 +16,12 @@
 -- set use_preferred = true for all monitors below (or leave the list empty).
 
 local monitor_overrides = {
-    -- Example: customize one or more monitors
-    -- {
-    --     output = "DP-1",
-    --     width = 2560,
-    --     height = 1440,
-    --     refresh = 165,
-    -- },
-    -- {
-    --     output = "HDMI-A-1",
-    --     width = 1920,
-    --     height = 1080,
-    --     refresh = 60,
-    -- },
+    {
+        output = "DP-1",
+        width = 2560,
+        height = 1440,
+        refresh = 165,
+    },
 }
 
 -- Apply monitor overrides (empty list = use each monitor's preferred mode)
@@ -306,6 +299,13 @@ zl.bind(L + C, zl.KEY_RIGHT, function() return split.move_column("right")() end,
 -- Move column to prev/next workspace
 zl.bind(L + C, zl.KEY_UP, function() return split.move_column_to_workspace("-1")() end, { description = "Move Column to Prev Workspace" })
 zl.bind(L + C, zl.KEY_DOWN, function() return split.move_column_to_workspace("+1")() end, { description = "Move Column to Next Workspace" })
+
+-- TEMP: Mirror focused output
+zl.bind(L + C, "e", function()
+    return zl.exec_command(
+        "wl-mirror $(zoolanderctl monitors-json | tail -1 | jq -r '.outputs[] | select(.focused == true) | .name')"
+    )
+end, { description = "TEMP: Mirror Focused Output" })
 
 -- Monitor focus
 zl.bind(L + S, zl.KEY_LEFT, function() return zl.focus_monitor("left") end, { description = "Focus Monitor Left" })
