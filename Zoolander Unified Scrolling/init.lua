@@ -250,7 +250,7 @@ bind("SUPER + A", "Pin Window", function() return zl.toggle_pin() end)
 bind("SUPER + Tab", "Overview", function() return zl.toggle_overview() end)
 
 -- Apps
-bind("SUPER + M", "Monitor Settings", function() return zl.exec_command("otter-monitor") end)
+bind("SUPER + M", "System Monitor", function() return zl.exec_command("otter-monitor") end)
 bind("SUPER + SHIFT + F", "Nemo Files", function() return zl.exec_command("nemo") end)
 
 -- Focus direction
