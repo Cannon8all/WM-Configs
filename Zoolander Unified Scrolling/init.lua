@@ -1,5 +1,5 @@
 -- Zoolander Config — Unified Single-File
--- Performance-focused, scrolling layout, tiled by default
+-- Performance-focused, scrolling layout
 
 -- --------------------------------------------------------------------------
 -- Monitors
@@ -57,8 +57,8 @@ zl.set_window_style({
     inactive_border = "#201e1e",
     rounding = 20,
     rounding_power = 4,
-    active_opacity = 0.98,
-    inactive_opacity = 0.95,
+    active_opacity = 1.0,
+    inactive_opacity = 1.0,
     fullscreen_opacity = 1.0,
     shadow = { enabled = false },
 })
@@ -81,11 +81,11 @@ zl.set_animations_enabled(true)
 zl.set_animation_leaf("workspaces", { enabled = true, duration = 300, easing = "ease_out_cubic", style = "slide top" })
 zl.set_animation_leaf("windows_in", { enabled = true, duration = 150, easing = "ease_out_cubic", style = "slide" })
 zl.set_animation_leaf("windows_out", { enabled = true, duration = 120, easing = "ease_out_cubic", style = "slide" })
-zl.set_animation_leaf("windows_move", { enabled = true, duration = 150, easing = "ease_out_cubic" })
+zl.set_animation_leaf("windows_move", { enabled = true, duration = 120, easing = "linear" })
 zl.set_animation_leaf("fade", { enabled = true, duration = 100, easing = "ease_out_cubic" })
 zl.set_animation_leaf("layers", { enabled = true, duration = 200, easing = "ease_out_cubic", style = "slide" })
 zl.set_animation_leaf("camera", { enabled = true, duration = 200, easing = "ease_out_cubic" })
-zl.set_animation_leaf("layout", { enabled = true, duration = 180, easing = "ease_out_cubic" })
+zl.set_animation_leaf("layout", { enabled = true, duration = 50, easing = "ease_out_cubic" })
 zl.set_animation_leaf("windows_minimize", { enabled = true, duration = 200, easing = "ease_out_cubic", style = "minimize" })
 
 -- --------------------------------------------------------------------------
@@ -107,7 +107,7 @@ zl.add_layer_animation_rule("^(otter-osd)$", "slide bottom")
 -- Split workspaces
 -- --------------------------------------------------------------------------
 local split = require("split_workspaces")
-split.setup({ workspace_count = 5, monitor_priority = { "DP-1" }, enable_wrapping = false })
+split.setup({ workspace_count = 5, monitor_priority = { "DP-1", "DP-3" }, enable_wrapping = false })
 
 -- Set scrolling layout once at startup (after shell is fully ready)
 -- Also map workspaces to monitors at startup (not on reload to avoid layout reset)
@@ -120,9 +120,8 @@ end)
 -- Window rules
 -- --------------------------------------------------------------------------
 -- Floating exceptions
-zl.add_window_rule("app_id", "^(steam)$", { float = true })
 zl.add_window_rule("app_id", "^(steamwebhelper)$", { float = true })
-zl.add_window_rule("app_id", "^(steam_app_.*)$", { float = true, force_game_hdr = true })
+zl.add_window_rule("app_id", "^(steam_app_.*)$", false, false, false, true, true, "game")
 zl.add_window_rule("app_id", "^(gamescope)$", { float = true })
 zl.add_window_rule("app_id", "^(faugus)$", { float = true, idle_inhibit = true })
 zl.add_window_rule("app_id", "^(mpv)$", { content = "video", idle_inhibit = true })
@@ -186,23 +185,54 @@ local L = zl.MOD_LOGO
 local S = zl.MOD_SHIFT
 local A = zl.MOD_ALT
 local C = zl.MOD_CTRL
-local PR = 0xff61
+local PR = 0xFFBD
+
+-- Custom bind helper (mirrors Default Zoolander Config)
+local named_keys = {
+    space = zl.KEY_SPACE,
+    tab = zl.KEY_TAB,
+    ["return"] = zl.KEY_RETURN,
+    escape = zl.KEY_ESCAPE,
+    left = zl.KEY_LEFT,
+    right = zl.KEY_RIGHT,
+    up = zl.KEY_UP,
+    down = zl.KEY_DOWN,
+    print = 0xff61,
+    delete = 0xff63,
+}
+local function bind(keys, description, action, options)
+    local modifiers = 0
+    local key
+    for token in keys:gmatch("[^+]+") do
+        local value = token:match("^%s*(.-)%s*$"):lower()
+        if value == "shift" then modifiers = modifiers + zl.MOD_SHIFT
+        elseif value == "ctrl" or value == "control" then modifiers = modifiers + zl.MOD_CTRL
+        elseif value == "alt" then modifiers = modifiers + zl.MOD_ALT
+        elseif value == "super" or value == "logo" then modifiers = modifiers + zl.MOD_LOGO
+        else key = value end
+    end
+    local keysym = named_keys[key] or (#key == 1 and string.byte(key))
+    assert(keysym, "unknown key: " .. tostring(key))
+    local merged = { description = description }
+    for name, value in pairs(options or {}) do merged[name] = value end
+    return zl.bind(modifiers, keysym, action, merged)
+end
 
 -- Mouse
 zl.bind_mouse(L, 272, function() return zl.begin_move() end, { description = "Move Window" })
-zl.bind_mouse(L, 273, function() return zl.begin_resize() end, { description = "Resize Window" })
 
--- Hot corner
+-- Hot corners (outer corners only)
 zl.bind_hot_corner(0, zl.CORNER_TOP_LEFT, function() return zl.toggle_overview() end, { description = "Overview (hot corner)" })
+zl.bind_hot_corner(0, zl.CORNER_TOP_RIGHT, function() return zl.toggle_overview() end, { description = "Overview (hot corner)" })
 
 -- Core
-zl.bind(L, zl.KEY_RETURN, function() return zl.exec_command("otter-term") end, { description = "Terminal" })
+bind("SUPER + Return", "Terminal", function() return zl.exec_command("otter-term") end)
 
-zl.bind(L, zl.KEY_SPACE, function() return zl.exec_command("otter-launcher") end, { description = "Launcher" })
-zl.bind(L, "q", function() return zl.close_window() end, { description = "Close Window" })
-zl.bind(L, "b", function() return zl.exec_command("firefox") end, { description = "Firefox" })
+bind("SUPER + Space", "Launcher", function() return zl.exec_command("otter-launcher") end)
+bind("SUPER + Q", "Close Window", function() return zl.close_window() end)
+bind("SUPER + B", "Firefox", function() return zl.exec_command("firefox") end)
 local col_width_state = 1
-zl.bind(L, "f", function()
+bind("SUPER + F", "Toggle Column Width", function()
     if col_width_state == 1 then
         col_width_state = 0.5
         zl.set_scrolling({ width_presets = {0.5} })
@@ -214,19 +244,18 @@ zl.bind(L, "f", function()
         zl.cycle_column_width("next")
         zl.set_scrolling({ width_presets = {0.25, 0.50, 0.75, 1} })
     end
-end, { description = "Toggle Column Width" })
-zl.bind(L, "v", function() return zl.toggle_floating() end, { description = "Float Window" })
-zl.bind(L, "a", function() return zl.toggle_pin() end, { description = "Pin Window" })
-zl.bind(L, zl.KEY_TAB, function() return zl.toggle_overview() end, { description = "Overview" })
+end)
+bind("SUPER + V", "Float Window", function() return zl.toggle_floating() end)
+bind("SUPER + A", "Pin Window", function() return zl.toggle_pin() end)
+bind("SUPER + Tab", "Overview", function() return zl.toggle_overview() end)
 
 -- Apps
-zl.bind(L, "m", function() return zl.exec_command("otter-monitor") end, { description = "Monitor Settings" })
-zl.bind(L + S, "f", function() return zl.exec_command("nemo") end, { description = "Nemo Files" })
+bind("SUPER + M", "Monitor Settings", function() return zl.exec_command("otter-monitor") end)
+bind("SUPER + SHIFT + F", "Nemo Files", function() return zl.exec_command("nemo") end)
 
 -- Focus direction
 for _, dir in ipairs({ "left", "right", "up", "down" }) do
-    local key = zl["KEY_" .. dir:upper()]
-    zl.bind(L, key, function() return zl.focus_direction(dir) end, { description = "Focus " .. dir })
+    bind("SUPER + " .. dir, "Focus " .. dir, function() return zl.focus_direction(dir) end)
 end
 
 
@@ -234,8 +263,8 @@ end
 -- Workspaces
 for i = 1, split.get_amount_of_workspaces() do
     local name = tostring(i)
-    zl.bind(L, name, function() return split.workspace(name) end, { description = "Workspace " .. name })
-    zl.bind(L + S, name, function() return split.move_to_workspace_silent(name) end, { description = "Move to Workspace " .. name })
+    bind("SUPER + " .. name, "Workspace " .. name, split.workspace(name))
+    bind("SUPER + SHIFT + " .. name, "Move to Workspace " .. name, split.move_to_workspace_silent(name))
 end
 
 -- Cycle workspaces (scroll)
@@ -243,31 +272,35 @@ zl.bind_axis(L, zl.AXIS_DOWN, split.cycle_workspaces("next"), { description = "N
 zl.bind_axis(L, zl.AXIS_UP, split.cycle_workspaces("prev"), { description = "Previous Workspace" })
 
 -- Layout
-zl.bind(L + A, zl.KEY_RETURN, function() return zl.layout("primary") end, { description = "Primary Action" })
-zl.bind(L + A, zl.KEY_TAB, function() return zl.layout("region", "next") end, { description = "Next Focus Region" })
-zl.bind(L + A + S, zl.KEY_TAB, function() return zl.layout("region", "prev") end, { description = "Previous Focus Region" })
-zl.bind(L + C, zl.KEY_RETURN, function() return zl.layout("inspect") end, { description = "Inspect Window" })
-zl.bind(L + C, zl.KEY_SPACE, function() return zl.layout("commands") end, { description = "Layout Commands" })
-zl.bind(L + C, string.byte("="), function() return zl.layout("zoom", 1) end, { description = "Zoom In" })
-zl.bind(L + C, string.byte("-"), function() return zl.layout("zoom", -1) end, { description = "Zoom Out" })
-zl.bind(L + C, string.byte("0"), function() return zl.layout("zoom", 0) end, { description = "Reset Zoom" })
+bind("SUPER + ALT + Return", "Primary Action", function() return zl.layout("primary") end)
+bind("SUPER + ALT + Tab", "Next Focus Region", function() return zl.layout("region", "next") end)
+bind("SUPER + ALT + SHIFT + Tab", "Previous Focus Region", function() return zl.layout("region", "prev") end)
+bind("SUPER + CTRL + Return", "Inspect Window", function() return zl.layout("inspect") end)
+bind("SUPER + CTRL + Space", "Layout Commands", function() return zl.layout("commands") end)
+bind("SUPER + CTRL + =", "Zoom In", function() return zl.layout("zoom", 1) end)
+bind("SUPER + CTRL + -", "Zoom Out", function() return zl.layout("zoom", -1) end)
+bind("SUPER + CTRL + 0", "Reset Zoom", function() return zl.layout("zoom", 0) end)
 
 -- Move column left/right (same workspace)
-zl.bind(L + C, zl.KEY_LEFT, function() return split.move_column("left")() end, { description = "Move Column Left" })
-zl.bind(L + C, zl.KEY_RIGHT, function() return split.move_column("right")() end, { description = "Move Column Right" })
+bind("SUPER + CTRL + left", "Move Column Left", function() return split.move_column("left")() end)
+bind("SUPER + CTRL + right", "Move Column Right", function() return split.move_column("right")() end)
 -- Move column to prev/next workspace
-zl.bind(L + C, zl.KEY_UP, function() return split.move_column_to_workspace("-1")() end, { description = "Move Column to Prev Workspace" })
-zl.bind(L + C, zl.KEY_DOWN, function() return split.move_column_to_workspace("+1")() end, { description = "Move Column to Next Workspace" })
+bind("SUPER + CTRL + up", "Move Column to Prev Workspace", function() return split.move_column_to_workspace("-1")() end)
+bind("SUPER + CTRL + down", "Move Column to Next Workspace", function() return split.move_column_to_workspace("+1")() end)
 
 -- Monitor focus
-zl.bind(L + S, zl.KEY_LEFT, function() return zl.focus_monitor("left") end, { description = "Focus Monitor Left" })
-zl.bind(L + S, zl.KEY_RIGHT, function() return zl.focus_monitor("right") end, { description = "Focus Monitor Right" })
--- Move column to adjacent monitor
-zl.bind(L + S + zl.MOD_CTRL, zl.KEY_LEFT, function() return split.move_column_to_monitor("left") end, { description = "Move Column to Monitor Left" })
-zl.bind(L + S + zl.MOD_CTRL, zl.KEY_RIGHT, function() return split.move_column_to_monitor("right") end, { description = "Move Column to Monitor Right" })
+bind("SUPER + SHIFT + left", "Focus Monitor Left", function() return zl.focus_monitor("left") end)
+bind("SUPER + SHIFT + right", "Focus Monitor Right", function() return zl.focus_monitor("right") end)
 
--- Column width toggle: 25% → 59% → 75% → 100%
-zl.bind(L, "r", function() return zl.cycle_column_width("next") end, { description = "Cycle Column Width" })
+-- Switch focus to prev/next workspace
+bind("SUPER + up", "Previous Workspace", function() return split.workspace("-1") end)
+bind("SUPER + down", "Next Workspace", function() return split.workspace("+1") end)
+-- Move column to adjacent monitor
+bind("SUPER + SHIFT + CTRL + left", "Move Column to Monitor Left", function() return split.move_column_to_monitor("left")() end)
+bind("SUPER + SHIFT + CTRL + right", "Move Column to Monitor Right", function() return split.move_column_to_monitor("right")() end)
+
+-- Column width toggle: 25% → 50% → 75% → 100%
+bind("SUPER + R", "Cycle Column Width", function() return zl.cycle_column_width("next") end)
 
 -- Media
 zl.bind(0, 0x1008ff13, function() return zl.exec_command("otter-osd volume-up 5") end, { description = "Volume Up", repeating = true })
@@ -281,19 +314,27 @@ zl.bind(0, 0x1008ff15, function() return zl.exec_command("playerctl stop") end, 
 zl.bind(0, 0x1008ff16, function() return zl.exec_command("playerctl previous") end, { description = "Previous Track" })
 zl.bind(0, 0x1008ff17, function() return zl.exec_command("playerctl next") end, { description = "Next Track" })
 
--- Screenshot
-zl.bind(0, PR, function() return zl.exec_command("otter-screenshot --freeze") end, { description = "Screenshot (freeze)" })
-zl.bind(C, PR, function() return zl.exec_command("otter-screenshot --output ~/Pictures/screenshot.png") end, { description = "Save Screenshot" })
-zl.bind(S, PR, function() return zl.exec_command("otter-screenshot --fullscreen") end, { description = "Fullscreen Screenshot" })
-zl.bind(S + C, PR, function() return zl.exec_command("otter-screenshot --freeze --fullscreen") end, { description = "Fullscreen Screenshot (freeze)" })
+-- Screenshot (save to ~/Pictures/Screenshots/ with date/time + copy to clipboard)
+local function screenshot(flags)
+    local cmd = 'mkdir -p "$HOME/Pictures/Screenshots" && '
+        .. 'FILE="$HOME/Pictures/Screenshots/screenshot-$(date +%Y-%m-%d_%H-%M-%S).png" && '
+        .. 'otter-screenshot ' .. flags .. ' --output "$FILE" && '
+        .. 'wl-copy --type image/png < "$FILE"'
+    return zl.exec_command(cmd)
+end
+bind("Print", "Screenshot (freeze)", function() return screenshot("--freeze") end)
+bind("CTRL + Print", "Save Screenshot", function() return screenshot("") end)
+bind("SHIFT + Print", "Fullscreen Screenshot", function() return screenshot("--fullscreen") end)
+bind("CTRL + SHIFT + Print", "Fullscreen Screenshot (freeze)", function() return screenshot("--freeze --fullscreen") end)
 
 -- System
-zl.bind(L + C, "h", function() return zl.toggle_hdr() end, { description = "Toggle HDR" })
-zl.bind(L + C, "f", function() return zl.toggle_fullscreen() end, { description = "Fullscreen" })
-zl.bind(L + S, "q", function() return zl.exec_command("otter-logout") end, { description = "Log Out" })
-zl.bind(L + C, zl.KEY_ESCAPE, function()
+bind("SUPER + CTRL + H", "Toggle HDR", function() return zl.toggle_hdr() end)
+bind("SUPER + CTRL + F", "Fullscreen", function() return zl.toggle_fullscreen() end)
+bind("SUPER + SHIFT + Q", "Log Out", function() return zl.exec_command("otter-logout") end)
+zl.bind(zl.MOD_CTRL + zl.MOD_ALT, 0xffff, function() return zl.exec_command("otter-logout") end, { description = "Log Out (Ctrl+Alt+Del)" })
+bind("SUPER + CTRL + Escape", "Reload Config", function()
     return zl.exec_command("zoolanderctl reload && otter-osd message 'Config reloaded'")
-end, { description = "Reload Config" })
+end)
 
 -- --------------------------------------------------------------------------
 -- Startup
