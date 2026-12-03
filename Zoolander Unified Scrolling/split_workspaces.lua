@@ -49,6 +49,7 @@ local function map_monitor(monitor)
         local name = tostring(i)
         assert(zl.workspace_on_monitor(monitor.name, name))
         assert(zl.set_workspace_persistent(name, config.enable_persistent_workspaces, monitor.name))
+        assert(zl.set_workspace_layout(name, "scrolling", 0.5, 1))
     end
     local last = first + config.workspace_count - 1
     if config.keep_focused and previous and previous >= first and previous <= last then
@@ -121,6 +122,13 @@ function module.setup(value)
     end
     zl.on("output_added", map_monitor)
     zl.on("output_removed", output_removed)
+    zl.on("config_reloaded", function()
+        for i = 0, zl.monitor_count() - 1 do
+            local m = zl.monitor_info(i)
+            if m then map_monitor(m) end
+        end
+        zl.set_layout("scrolling", 0.5)
+    end)
 end
 
 -- --------------------------------------------------------------------------
@@ -138,8 +146,8 @@ end
 
 -- --------------------------------------------------------------------------
 -- Column movement within the same workspace (scrolling layout)
--- Swaps the focused column with its neighbor.
--- Ensures scrolling layout is active before attempting the move.
+-- Moves the focused column left or right within the ribbon.
+-- Uses zl.move_column which handles edge clamping automatically.
 -- --------------------------------------------------------------------------
 function module.move_column(direction)
     return function()
@@ -148,14 +156,7 @@ function module.move_column(direction)
         if not info or info.layout ~= "scrolling" then
             zl.set_layout("scrolling", 0.5)
         end
-        -- Try the native move_column first
-        local ok = zl.move_column(direction)
-        if ok then return ok end
-
-        -- Fallback: move_window_direction moves the focused window
-        -- toward the neighbor column. This is not a column swap but
-        -- achieves the same visual result in a scrolling layout.
-        return zl.move_window_direction(direction)
+        return zl.move_column(direction)
     end
 end
 
@@ -200,7 +201,11 @@ end
 -- --------------------------------------------------------------------------
 function module.move_column_to_monitor(direction)
     return function()
-        return zl.move_column_to_monitor(direction)
+        local success = zl.move_column_to_monitor(direction)
+        if success then
+            zl.set_layout("scrolling", 0.5)
+        end
+        return success
     end
 end
 
