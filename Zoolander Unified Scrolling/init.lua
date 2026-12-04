@@ -298,9 +298,6 @@ bind("SUPER + CTRL + down", "Move Column to Next Workspace", function() return s
 bind("SUPER + SHIFT + left", "Focus Monitor Left", function() return zl.focus_monitor("left") end)
 bind("SUPER + SHIFT + right", "Focus Monitor Right", function() return zl.focus_monitor("right") end)
 
--- Switch focus to prev/next workspace
-bind("SUPER + up", "Previous Workspace", function() return split.workspace("-1") end)
-bind("SUPER + down", "Next Workspace", function() return split.workspace("+1") end)
 -- Move column to adjacent monitor
 bind("SUPER + SHIFT + CTRL + left", "Move Column to Monitor Left", function() return split.move_column_to_monitor("left")() end)
 bind("SUPER + SHIFT + CTRL + right", "Move Column to Monitor Right", function() return split.move_column_to_monitor("right")() end)
