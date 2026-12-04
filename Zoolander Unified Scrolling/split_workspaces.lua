@@ -43,7 +43,7 @@ end
 local function map_monitor(monitor)
     local slot = assert(monitor_slot(monitor.name))
     local first = (slot - 1) * config.workspace_count + 1
-    local previous = tonumber(last_active[monitor.name] or monitor.active_workspace.name)
+    local previous = tonumber(last_active[monitor.name] or (monitor.active_workspace and monitor.active_workspace.name))
     last_active[monitor.name] = nil
     for i = first, first + config.workspace_count - 1 do
         local name = tostring(i)
@@ -265,7 +265,7 @@ function module.grab_rogue_windows()
         local mapped = {}
         for _, m in ipairs(monitors()) do
             local first = monitor_first(m.name)
-            local last = monitor_last(monitor.name)
+            local last = monitor_last(m.name)
             for i = first, last do mapped[tostring(i)] = true end
         end
         for _, win in ipairs(zl.get_windows()) do
