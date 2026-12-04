@@ -199,6 +199,8 @@ local named_keys = {
     down = zl.KEY_DOWN,
     print = 0xff61,
     delete = 0xff63,
+    pgup = 0xff55,
+    pgdn = 0xff56,
 }
 local function bind(keys, description, action, options)
     local modifiers = 0
@@ -246,7 +248,7 @@ bind("SUPER + F", "Toggle Column Width", function()
     end
 end)
 bind("SUPER + V", "Float Window", function() return zl.toggle_floating() end)
-bind("SUPER + A", "Pin Window", function() return zl.toggle_pin() end)
+
 bind("SUPER + Tab", "Overview", function() return zl.toggle_overview() end)
 
 -- Apps
@@ -261,15 +263,19 @@ end
 
 
 -- Workspaces
-for i = 1, split.get_amount_of_workspaces() do
+for i = 1, 9 do
     local name = tostring(i)
     bind("SUPER + " .. name, "Workspace " .. name, split.workspace(name))
-    bind("SUPER + SHIFT + " .. name, "Move to Workspace " .. name, split.move_to_workspace_silent(name))
+    bind("SUPER + CTRL + " .. name, "Move to Workspace " .. name, function() return zl.move_window_workspace(name, false) end)
 end
+bind("SUPER + 0", "Workspace 10", split.workspace("10"))
+bind("SUPER + CTRL + 0", "Move to Workspace 10", function() return zl.move_window_workspace("10", false) end)
 
 -- Cycle workspaces (scroll)
 zl.bind_axis(L, zl.AXIS_DOWN, split.cycle_workspaces("next"), { description = "Next Workspace" })
 zl.bind_axis(L, zl.AXIS_UP, split.cycle_workspaces("prev"), { description = "Previous Workspace" })
+bind("SUPER + pgup", "Previous Workspace", split.cycle_workspaces("prev"))
+bind("SUPER + pgdn", "Next Workspace", split.cycle_workspaces("next"))
 
 -- Layout
 bind("SUPER + ALT + Return", "Primary Action", function() return zl.layout("primary") end)
