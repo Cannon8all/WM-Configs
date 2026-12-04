@@ -12,9 +12,11 @@ A unified single-file Zoolander window manager configuration built around the **
 
 ## Navigation
 
-- `Super+1–0` jump to workspaces 1–10
+- `Super+1–9` and `Super+0` jump to workspaces 1–10
 - `Super+Ctrl+1–9` and `Super+Ctrl+0` move the focused column to workspaces 1–10
-- `Super+Up/Down`, `Super+PgUp/PgDn`, and `Super+Scroll` cycle workspaces
+- `Super+Up/Down` switch to the previous/next workspace
+- `Super+PgUp/PgDn` cycle to the previous/next workspace
+- `Super+Scroll` cycle workspaces
 
 ## Window Management
 
